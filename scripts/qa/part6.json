@@ -1,0 +1,220 @@
+[
+  {
+    "id": "docker-equals-root",
+    "steps": 4,
+    "q": [
+      {
+        "choice": 1
+      },
+      {
+        "choice": 1
+      }
+    ]
+  },
+  {
+    "id": "docker-sock-escape",
+    "steps": 4,
+    "q": [
+      {
+        "order": [
+          "利用應用程式漏洞進到容器 A",
+          "透過 docker.sock 叫 daemon 開容器 B",
+          "容器 B 以特權掛著主機根目錄啟動",
+          "在主機檔案系統寫入後門"
+        ]
+      },
+      {
+        "pick": [
+          "      - /var/run/docker.sock:/var/run/docker.sock"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rootless-userns",
+    "steps": 4,
+    "q": [
+      {
+        "choice": 1
+      },
+      {
+        "choice": 0
+      }
+    ]
+  },
+  {
+    "id": "least-privilege-flags",
+    "steps": 5,
+    "q": [
+      {
+        "pick": [
+          "  --privileged \\"
+        ]
+      },
+      {
+        "choice": 1
+      },
+      {
+        "choice": 1
+      }
+    ]
+  },
+  {
+    "id": "remote-daemon",
+    "steps": 4,
+    "q": [
+      {
+        "pick": [
+          "公開 2375，沒有任何憑證的陌生人",
+          "公開 2375，公司的管理員",
+          "2376 + TLS 雙向驗證，持有 CA 簽發憑證的管理員",
+          "SSH context，有 SSH 金鑰與帳號的管理員"
+        ]
+      },
+      {
+        "choice": 1
+      }
+    ]
+  },
+  {
+    "id": "supply-chain-scout",
+    "steps": 4,
+    "q": [
+      {
+        "choice": 1
+      },
+      {
+        "choice": 1
+      }
+    ]
+  },
+  {
+    "id": "signing-cosign",
+    "steps": 4,
+    "q": [
+      {
+        "choice": 1
+      },
+      {
+        "choice": 1
+      }
+    ]
+  },
+  {
+    "id": "verify-digest-sbom",
+    "steps": 4,
+    "q": [
+      {
+        "order": [
+          "build image",
+          "掃描漏洞",
+          "push 到 registry",
+          "對 registry 上的 digest 簽章",
+          "admission controller 驗章",
+          "在叢集裡執行"
+        ]
+      },
+      {
+        "pick": [
+          "          image: registry.example.com/myapp:1.0"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mac-selinux-apparmor",
+    "steps": 4,
+    "q": [
+      {
+        "choice": 1
+      },
+      {
+        "choice": 1
+      }
+    ]
+  },
+  {
+    "id": "seccomp-three-layers",
+    "steps": 4,
+    "q": [
+      {
+        "choice": 1
+      },
+      {
+        "pick": [
+          "--security-opt seccomp=unconfined",
+          "--security-opt apparmor=unconfined",
+          "--privileged"
+        ]
+      },
+      {
+        "choice": 1
+      }
+    ]
+  },
+  {
+    "id": "docker-bench-cis",
+    "steps": 4,
+    "q": [
+      {
+        "choice": 1
+      },
+      {
+        "choice": 1
+      },
+      {
+        "pick": [
+          "docker run --rm \\",
+          "  -v /var/run/docker.sock:/var/run/docker.sock:ro \\"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "runtime-detection-falco",
+    "steps": 4,
+    "q": [
+      {
+        "choice": 1
+      },
+      {
+        "choice": 1
+      }
+    ]
+  },
+  {
+    "id": "secrets-injection",
+    "steps": 3,
+    "q": [
+      {
+        "choice": 1
+      },
+      {
+        "order": [
+          "機密存放在保管庫裡",
+          "容器啟動時用自己的身分向保管庫要機密",
+          "保管庫核對權限後發出短期憑證",
+          "程式用這組憑證連資料庫",
+          "憑證到期，自動作廢"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "security-loop",
+    "steps": 4,
+    "q": [
+      {
+        "order": [
+          "防：所有容器預設 --cap-drop ALL",
+          "偵：Falco 告警 web 容器裡出現 shell",
+          "應：值班工程師隔離容器、查出入侵途徑",
+          "修：升級有漏洞的基底 image 並重新部署"
+        ]
+      },
+      {
+        "choice": 1
+      }
+    ]
+  }
+]
