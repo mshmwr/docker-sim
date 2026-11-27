@@ -9,7 +9,10 @@ import { composeLifecycle } from './compose-lifecycle';
 import { dependsOnHealthcheck } from './depends-on-healthcheck';
 import { desktopVsEngine } from './desktop-vs-engine';
 import { dockerArchitecture } from './docker-architecture';
+import { dockerBenchCis } from './docker-bench-cis';
+import { dockerEqualsRoot } from './docker-equals-root';
 import { dockerGroupRoot } from './docker-group-root';
+import { dockerSockEscape } from './docker-sock-escape';
 import { dockerfileInstructions } from './dockerfile-instructions';
 import { envOverrideProfiles } from './env-override-profiles';
 import { execNotSsh } from './exec-not-ssh';
@@ -20,7 +23,9 @@ import { imageContainerRegistry } from './image-container-registry';
 import { imageLayersCow } from './image-layers-cow';
 import { installDockerCe } from './install-docker-ce';
 import { layerCache } from './layer-cache';
+import { leastPrivilegeFlags } from './least-privilege-flags';
 import { lifecycleStopKill } from './lifecycle-stop-kill';
+import { macSelinuxApparmor } from './mac-selinux-apparmor';
 import { measureThenOptimize } from './measure-then-optimize';
 import { minimalBaseNoSecrets } from './minimal-base-no-secrets';
 import { multiStage } from './multi-stage';
@@ -31,10 +36,19 @@ import { pushLoginLayers } from './push-login-layers';
 import { registryMirrorProxy } from './registry-mirror-proxy';
 import { registryPrefix } from './registry-prefix';
 import { registryTlsAuth } from './registry-tls-auth';
+import { remoteDaemon } from './remote-daemon';
 import { reorderLayersRuby } from './reorder-layers-ruby';
+import { rootlessUserns } from './rootless-userns';
 import { runFlags } from './run-flags';
+import { runtimeDetectionFalco } from './runtime-detection-falco';
+import { seccompThreeLayers } from './seccomp-three-layers';
+import { secretsInjection } from './secrets-injection';
+import { securityLoop } from './security-loop';
 import { serviceNameDns } from './service-name-dns';
+import { signingCosign } from './signing-cosign';
+import { supplyChainScout } from './supply-chain-scout';
 import { tagsAndDigest } from './tags-and-digest';
+import { verifyDigestSbom } from './verify-digest-sbom';
 import { vmVsContainer } from './vm-vs-container';
 import { whyContainers } from './why-containers';
 
@@ -76,7 +90,21 @@ export const SECTIONS: Section[] = [
   ciGatekeeper,
   privateRegistry,
   registryTlsAuth,
+  dockerEqualsRoot,
+  dockerSockEscape,
+  rootlessUserns,
+  leastPrivilegeFlags,
+  remoteDaemon,
+  supplyChainScout,
   minimalBaseNoSecrets,
+  signingCosign,
+  verifyDigestSbom,
+  macSelinuxApparmor,
+  seccompThreeLayers,
+  dockerBenchCis,
+  runtimeDetectionFalco,
+  secretsInjection,
+  securityLoop,
 ];
 
 export const sectionById = (id: string) => SECTIONS.find((s) => s.id === id);
