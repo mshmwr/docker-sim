@@ -1,106 +1,87 @@
-# Plan: Part 2 — 第二篇 打包 (DS-003)
+# Plan: Part 6 — 第六篇 守護 (DS-004)
 
-Ship Part 2 (ch4–7) in one PR. 4-4 `layer-cache` already shipped in DS-001, so this PR
-adds 21 new sections and Part 2 ends at 22 / 22.
+Ship Part 6 (ch21–24) in one PR. 22-2 `minimal-base-no-secrets` already shipped in DS-001,
+so this PR adds 14 new sections and the MVP ends at 52 / 52.
 
 Sources:
 
-- The textbook: `Lesson/blackcat-class/docker/docker-container-guide.md` §4–§7, lines ~1030–2110
-  in the Diary repo.
-- K-Line practice (`k-line-practice.md`) ch1, ch3–8, for the `verify` field.
-- `docs/outline.md` Part 2 slice — the section list below follows it.
+- The textbook: `Lesson/blackcat-class/docker/docker-container-guide.md` §21–§24, lines
+  ~4650–5300 in the Diary repo.
+- K-Line practice (`k-line-practice.md`) ch6 6-A and ch7 7-A / 7-B / 7-E, for `verify`.
+- `docs/outline.md` Part 6 slice — the section list below follows it.
 
 ## Sections
 
 Questions use the app's three types: `choice`, `pick`, `order`. The outline's `reach-matrix`
-questions become `pick` ("who can reach X") with a `table` scene.
+questions become `pick` over a list of "who × setup" items; `mcq` / `predict` become `choice`.
 
-### ch4 Dockerfile (5 new, + 4-4 shipped)
-
-| # | id | Title | Core idea | Questions |
-|---|----|-------|-----------|-----------|
-| 4-1 | `dockerfile-instructions` | 指令逐行讀 | RUN runs at build time, CMD at start; RUN/COPY add file layers, ENV/EXPOSE/CMD are 0B metadata; EXPOSE opens nothing. | pick: lines that run at build time; choice: EXPOSE without `-p`; choice: ONBUILD fires in which generation |
-| 4-2 | `cmd-vs-entrypoint` | CMD vs ENTRYPOINT | Args after the image replace CMD but are appended to ENTRYPOINT; prefer exec form. | choice: `ENTRYPOINT ["echo","hi"]` + `bye`; choice: `CMD ["echo","hi"]` + `bye` |
-| 4-3 | `build-context-dockerignore` | build context 與 `.dockerignore` | `build .` ships the whole folder to the builder; `.dockerignore` filters it, last match wins, `.gitignore` is ignored. | pick: the line that breaks `COPY README.md`; choice: `.env` only in `.gitignore` |
-| 4-5 | `multi-stage` | 多階段建置 | Build in one stage, `COPY --from` only the output into a clean final stage. | pick: layers in the final image; choice: `COPY --from=nginx:alpine` valid? |
-| 4-6 | `buildx-multiplatform` | 一次建多平台 | Apple Silicon is arm64, most servers amd64; `--platform` picks, a multi-platform push is one index. | choice: arm64 image on x86; pick: the line that fails in an arm64 build |
-
-### ch5 建置最佳化 (5)
+### ch21 主機與 daemon 安全 (5)
 
 | # | id | Title | Core idea | Questions |
 |---|----|-------|-----------|-----------|
-| 5-1 | `measure-then-optimize` | 先量，再依 ROI 排優先 | Measure with `images` / `history` first; do the cheap high-ROI moves first. | order: three priority tiers |
-| 5-2 | `reorder-layers-ruby` | 調換層順序：80 倍 | Same instructions, reordered: a routine rebuild goes from a minute to under a second. | pick: the line that breaks the cache; choice: why it also speeds up deploys |
-| 5-3 | `registry-mirror-proxy` | 縮短下載：本機 registry、mirror、proxy | Bring images and packages closer: local registry, Docker Hub mirror, package proxy. | choice: mirror and `ghcr.io`; choice: mirror vs package proxy |
-| 5-4 | `ghost-files` | 層的大小不會是負的 | Deleting in a later layer hides files but keeps their bytes; install and clean in one RUN. | pick: the layer holding the space; choice: `COPY id_rsa` then `RUN rm id_rsa` |
-| 5-5 | `go-scratch` | Go：500MB 到 5.6MB | Static build + `FROM scratch` leaves one file in the image. | choice: dynamic binary in scratch; choice: `exec sh` into scratch |
+| 21-1 | `docker-equals-root` | 能下 docker 指令 ≈ 主機 root | dockerd is root; whoever can command it can mount `/`, run privileged, read secrets. Defense in depth: four layers. | choice: why treat docker-group members as admins; choice: what defense in depth assumes |
+| 21-2 | `docker-sock-escape` | 掛 docker.sock = 交出 root | A container with the socket can ask the daemon for a privileged container mounting `/`. | order: the attack chain; pick: the dangerous compose line |
+| 21-3 | `rootless-userns` | rootless 與 user namespace | Container root maps to an unprivileged host user; costs: low ports, some network / storage. | choice: who the attacker is after an escape in rootless; choice: userns-remap vs rootless |
+| 21-4 | `least-privilege-flags` | 最小權限的一組旗標 | Lock down by default, open the smallest hole: read-only + tmpfs, cap-drop, no-new-privileges, non-root, limits. | pick: the flag that removes isolation; choice: `--read-only` without tmpfs; choice: `kline-lab:v1 id` |
+| 21-5 | `remote-daemon` | 遠端 daemon：不要裸露 2375 | 2375 is plaintext, 2376 TLS with client certs; best is no TCP port, `docker context` over SSH. | pick: who can control the daemon in which setup; choice: inheriting `0.0.0.0:2375` |
 
-### ch6 Compose (6)
-
-| # | id | Title | Core idea | Questions |
-|---|----|-------|-----------|-----------|
-| 6-1 | `compose-declarative` | 從一長串指令到一份檔案 | One `compose.yaml` declares the stack; `docker compose up` makes it so; one host only. | pick: the tab-indented line; choice: three hosts |
-| 6-2 | `service-name-dns` | 用服務名互連，localhost 是自己 | Services on one project network resolve each other by name; `localhost` is the container itself. | pick: who can reach `redis:6379`; pick: the env line that can't reach db |
-| 6-3 | `depends-on-healthcheck` | depends_on 只管順序，不管就緒 | Plain `depends_on` waits for *started*; `service_healthy` waits for the healthcheck. | choice: db needs 20s; pick: the line to change |
-| 6-4 | `networks-expose-ports` | 分網路，資料庫不要對外 | Two networks split who talks to whom; `ports` opens a door on the host; `expose` controls nothing. | pick: who can reach db; choice: db without `expose` |
-| 6-5 | `env-override-profiles` | .env、覆寫檔與 profiles | `${VAR}` from `.env`, `-f` layers files, `config` shows the merge, profiles are opt-in. | choice: two files both set `ports`; choice: `up` and a `debug` profile |
-| 6-6 | `compose-lifecycle` | down 與 down -v、--scale | `down` keeps named volumes, `down -v` deletes them; a fixed host port can't scale. | choice: counter after `down -v`; choice: `--scale web=2` with `8000:8000` |
-
-### ch7 Registry (5)
+### ch22 image 與供應鏈安全 (3 new, + 22-2 shipped)
 
 | # | id | Title | Core idea | Questions |
 |---|----|-------|-----------|-----------|
-| 7-1 | `registry-prefix` | image 名稱的前綴決定它去哪裡 | The name prefix is the address: registry host / account / repo:tag. | choice: `docker push myapp:1.0`; pick: the right name for the company registry |
-| 7-2 | `push-login-layers` | login、push 與只傳缺少的層 | Log in with an access token; push skips layers the registry already has. | pick: layers uploaded after a code change; choice: public repo with secrets |
-| 7-3 | `ci-gatekeeper` | CI 當守門員 | CI builds, tests, scans, then pushes; the token lives in CI secrets. | order: checkout → build → test → scan → push; pick: the insecure workflow line |
-| 7-4 | `private-registry` | 自架 registry:3 | One line starts it; without a volume, images die with the container. | choice: `rm -f` without volume |
-| 7-5 | `registry-tls-auth` | TLS 先，帳密後 | Auth without TLS sends the password in clear; then choose Harbor / cloud / GHCR. | pick: the missing config; choice: least-effort registry for a GitHub team |
+| 22-1 | `supply-chain-scout` | 供應鏈與 docker scout | Every link can be a breach; `scout quickview` / `cves`, fix high + fixable first, block in CI. | choice: full vs slim; choice: `docker scan` |
+| 22-3 | `signing-cosign` | 簽章：DCT 退場，Cosign 接手 | A tag can be swapped; a signature over the digest proves origin; DCT retired, Cosign keyless / Notation. | choice: why DCT failed; choice: `DOCKER_CONTENT_TRUST=1` today |
+| 22-4 | `verify-digest-sbom` | 部署時驗章、釘 digest、SBOM | Sign without verify = no sign; admission controller; digest pins content; SBOM is the ingredient list. | order: build → scan → push → sign → admission → run; pick: the swappable `image:` line |
 
-## New scene primitive: `size-bar`
+Correction vs the outline: Cosign signs an image that is already in the registry (the
+signature is stored next to it), so the release order is push → sign, not sign → push.
 
-Part 2 is the first place where the *magnitude* is the lesson: 500MB → 5.6MB in 5-5, the
-318MB ghost layer in 5-4, 1GB → a few MB of build context in 4-3. A `table` lists the
-numbers but hides the gap.
+### ch23 核心強化與合規 (3)
 
-```ts
-{ kind: 'size-bar'; label?: string; items: { text: string; value: number; shown: string; tone?: Tone }[] }
-```
+| # | id | Title | Core idea | Questions |
+|---|----|-------|-----------|-----------|
+| 23-1 | `mac-selinux-apparmor` | 強制存取控制：連 root 都繞不過 | Shared kernel; MAC is admin policy even root obeys; AppArmor on apt systems, SELinux on RPM; keep enforcing. | choice: root vs AppArmor rule; choice: Ubuntu default |
+| 23-2 | `seccomp-three-layers` | seccomp 與三層能力管束 | seccomp filters syscalls, on by default; capabilities / seccomp / MAC stack. | choice: default on or off; pick: flags that remove a kernel layer; choice: `chown` after `--cap-drop ALL` |
+| 23-3 | `docker-bench-cis` | Docker Bench 與 CIS：上線前總驗收 | Bench checks the CIS benchmark; WARNs map to earlier moves; compliance is the floor; harden the host too. | choice: root WARN fix; choice: CIS pass = secure?; pick: what makes the socket mount controlled |
 
-- Bar width = `value / max(value)`, with a minimum sliver so a tiny item stays visible.
-- `shown` is the printed size ("約 500 MB"), so the data stays in the textbook's units.
-- `gate` and `reach-matrix` still wait: the CI pipeline in 7-3 is a `flow` with a cut
-  arrow, and reach questions are `pick` over a `table`.
+### ch24 偵測與持續關注 (3)
+
+| # | id | Title | Core idea | Questions |
+|---|----|-------|-----------|-----------|
+| 24-1 | `runtime-detection-falco` | 執行期偵測：牆被翻過的那一刻 | Assume breach; Falco watches syscalls against rules and alerts; feed it into existing logs / alerts. | choice: most suspicious behavior; choice: no detection for months |
+| 24-2 | `secrets-injection` | 機密執行時才注入，而且會過期 | Secrets live in a vault, issued at run time to an authenticated workload, short-lived. | choice: 15-minute credential used an hour later; order: vault → container |
+| 24-3 | `security-loop` | 防 → 偵 → 應 → 修 | Security is a loop; staying current = advisories + scanning + updates; responsible disclosure. | order: four events; choice: you found a vulnerability |
 
 ## Content rules (carried over)
 
-- Every Docker fact is checked against the textbook; where it is outdated, follow current
-  Docker and say so in `source`. Known cases in Part 2:
-  - BuildKit output (`transferring context`, `[3/5]`, `CACHED`) instead of `Sending build
-    context`, `Step 1/6`, `Using cache`.
-  - "Go builds dynamic binaries by default" is only true when cgo is in play (e.g. `net`
-    with `CGO_ENABLED=1`); pure-Go programs are already static.
-  - `--load` of a multi-platform build works with the containerd image store.
-  - Polipo (5.3) is unmaintained; only one proxy step is kept.
+- Every Docker fact is checked against the textbook; where it is outdated or wrong, follow
+  current Docker and say so in `source`. Known cases in Part 6:
+  - 21-4: `--cap-add` does not give a non-root process an effective capability, and since
+    Docker 20.10 the container's `ip_unprivileged_port_start` is 0, so a non-root process can
+    bind low ports anyway. The section runs `myapp`, not the official `nginx:alpine`.
+  - 21-3: in rootless mode container root maps to the user that runs Docker; with
+    userns-remap it maps to a subordinate UID such as 100000.
+  - 22-3: keyless `cosign verify` needs `--certificate-identity` and
+    `--certificate-oidc-issuer` (Cosign 2+).
+  - 23-3: the `docker/docker-bench-security` image is stale; the project README runs the
+    script from a clone. The textbook's container command is kept for the question about
+    the `:ro` socket mount.
+  - Tool output (scout, Falco, Bench) is shown as trimmed illustrative output, marked 示意.
 - `order` items must be strictly sequential: merge anything that happens at the same time.
 - Diagrams must not imply paths Docker doesn't take.
-- Wording stays consistent with Part 1: 主程式, 可寫層, 主機, 唯讀層, 快取.
 
 ## Work order
 
-1. Add `size-bar` to `types.ts`, `Scene.tsx` and `app.css`.
-2. Write ch4 (5), then `npm run typecheck && npm test && npm run build`.
-3. Write ch5 (5), same checks.
-4. Write ch6 (6), same checks.
-5. Write ch7 (5), same checks.
-6. Add `scripts/qa/part2.json`; run `node scripts/qa-ch.cjs scripts/qa/part2.json` against
+1. Write ch21 (5), then `npm run typecheck && npm test && npm run build`.
+2. Write ch22 (3), ch23 (3), ch24 (3), same checks.
+3. Add `scripts/qa/part6.json`; run `node scripts/qa-ch.cjs scripts/qa/part6.json` against
    `vite preview` and look at the screenshots (light desktop, dark 375px).
-7. Review subagent: Docker fact accuracy and question design. Fix what it finds, rerun the gate
-   and QA.
-8. Commit per chapter, push, open the PR, merge it (the user asked for merge this time).
+4. Fix what QA and a fact re-read find; mark Part 6 shipped in `docs/outline.md`.
+5. Commit, push.
 
 ## Acceptance
 
-- Home shows ch4 6/6, ch5 5/5, ch6 6/6, ch7 5/5.
+- Home shows ch21 5/5, ch22 4/4, ch23 3/3, ch24 3/3.
 - `npm run typecheck`, `npm test` and `npm run build` pass.
-- The Playwright pass over all 21 new sections: learn mode reaches the last step, every
+- The Playwright pass over all 14 new sections: learn mode reaches the last step, every
   question is marked correct, no console errors, no horizontal overflow at 375px.
